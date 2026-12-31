@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Happy New Year 2027 - Dành Tặng Em Yêu</title>
+    <!-- Tải Tailwind CSS cho giao diện điều khiển tối giản -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000000;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+            background-color: #000000;
+        }
+
+        /* Nút kính mờ tối giản tông trắng đen */
+        .minimal-btn {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: rgba(255, 255, 255, 0.92);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .minimal-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+            border-color: rgba(255, 255, 255, 0.42);
+            color: #ffffff;
+        }
+
+        .minimal-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Tự làm mờ thanh điều khiển sau 4 giây để quay màn hình TikTok sạch đẹp */
+        #controlsBar {
+            transition: opacity 0.6s ease;
+        }
+        #controlsBar.idle-fade {
+            opacity: 0.22;
+        }
+        #controlsBar:hover, #controlsBar:focus-within {
+            opacity: 1 !important;
+        }
+
+        textarea::-webkit-scrollbar {
+            width: 5px;
+        }
+        textarea::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.04);
+            border-radius: 999px;
+        }
+        textarea::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.25);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Canvas hiển thị nền đen tuyệt đối và các hạt trắng phát sáng -->
+    <canvas id="particleCanvas"></canvas>
+
+    <!-- Thanh tiến trình siêu mảnh trên cùng -->
+    <div class="fixed top-0 left-0 w-full h-[2px] bg-white/10 z-20 pointer-events-none">
+        <div id="progressBar" class="h-full bg-white/80 transition-all duration-100 ease-linear" style="width: 0%;"></div>
+    </div>
+
+    <!-- Gợi ý tương tác tối giản -->
+    <div id="hintText" class="fixed top-5 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-1000 opacity-80">
+        <p class="text-[11px] sm:text-xs tracking-[0.16em] uppercase text-white/60 whitespace-nowrap text-center">
+            Chạm màn hình để bật nhạc Tết &amp; tương tác
+        </p>
+    </div>
+
+    <!-- Nút mời bật Nhạc Tết nổi bật ở giữa dưới màn hình (tự ẩn sau khi kích hoạt nhạc) -->
+    <div id="soundPromptBanner" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-20 transition-all duration-500">
+        <button id="promptUnmuteBtn" type="button" class="minimal-btn flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium tracking-wide shadow-lg border-white/30 bg-white/15 animate-pulse whitespace-nowrap">
+            <span>🧧</span>
+            <span>Chạm vào màn hình để bật Nhạc Tết 🧧</span>
+        </button>
+    </div>
+
+    <!-- Input ẩn để tải file MP3 nhạc TikTok / nhạc Tết từ thiết bị -->
+    <input type="file" id="audioFileInput" accept="audio/*" class="hidden">
+
+    <!-- Thanh điều khiển nổi tối giản phía dưới -->
+    <div id="controlsBar" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 px-3 w-full max-w-2xl">
+        <!-- Nút Bật/Tắt nhạc Tết -->
+        <button id="musicBtn" type="button" class="minimal-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">
+            <span id="musicIcon">🔇</span>
+            <span id="musicLabel">Bật Nhạc Tết</span>
+        </button>
+
+        <!-- Nút đổi giai điệu Tết -->
+        <button id="trackSwitchBtn" type="button" class="minimal-btn flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap" title="Chuyển đổi giữa 4 bản nhạc Tết Việt Nam">
+            <span>♫</span>
+            <span id="trackNameLabel">Ngày Tết Quê Em</span>
+        </button>
+
+        <!-- Nút tải file MP3 riêng -->
+        <button id="uploadMp3Btn" type="button" class="minimal-btn flex items-center gap-1.5 px-3 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap" title="Chọn file nhạc MP3 Tết/TikTok từ máy của bạn">
+            <span>♪</span>
+            <span>Tải nhạc MP3 của bạn</span>
+        </button>
+
+        <!-- Nút Phát lại -->
+        <button id="replayBtn" type="button" class="minimal-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">
+            <span>↺</span>
+            <span>Phát lại</span>
+        </button>
+
+        <!-- Nút Sửa lời chúc -->
+        <button id="editBtn" type="button" class="minimal-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium tracking-wide whitespace-nowrap">
+            <span>✎</span>
+            <span>Sửa lời chúc</span>
+        </button>
+    </div>
+
+    <!-- Hộp thoại tùy chỉnh lời chúc -->
+    <div id="editModal" class="fixed inset-0 z-30 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="w-full max-w-md rounded-2xl bg-neutral-950/95 border border-white/20 p-5 sm:p-6 shadow-2xl text-white">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base sm:text-lg font-bold tracking-wide">Tùy chỉnh lời chúc gửi Em 2027</h2>
+                <button id="closeModalBtn" type="button" class="text-white/60 hover:text-white text-xl leading-none px-2 py-1">✕</button>
+            </div>
+            <p class="text-xs text-white/60 mb-3 leading-relaxed">
+                Nhập tên/biệt danh bạn gái (không bắt buộc) và chỉnh sửa từng câu chúc hiển thị theo nhịp:
+            </p>
+            <input id="girlfriendNameInput" type="text" class="w-full rounded-xl bg-black border border-white/20 px-3 py-2 mb-3 text-sm text-white placeholder-white/35 focus:outline-none focus:border-white/50" placeholder="Ví dụ: Công Chúa Của Anh, Bé Yêu, Linh...">
+            <textarea id="phrasesInput" rows="8" class="w-full rounded-xl bg-black border border-white/20 p-3 text-sm text-white placeholder-white/30 focus:outline-none focus:border-white/50 leading-relaxed resize-none" placeholder="Nhập mỗi câu chúc trên một dòng..."></textarea>
+            <div class="flex items-center justify-between gap-2 mt-4">
+                <button id="resetDefaultBtn" type="button" class="px-3 py-2 rounded-xl text-xs text-white/65 hover:text-white hover:bg-white/10 transition">
+                    Mặc định TikTok
+                </button>
+                <div class="flex items-center gap-2">
+                    <button id="cancelEditBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm bg-white/10 hover:bg-white/15 text-white/85 transition">
+                        Hủy
+                    </button>
+                    <button id="savePhrasesBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm bg-white text-black font-bold hover:bg-white/90 transition">
+                        Áp dụng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // =========================================================================
+            // 1. BỘ TỔNG HỢP NHẠC TẾT VIỆT NAM CHẤT LƯỢNG CAO (REVERB + ĐÀN TRANH + TRỐNG LÂN)
+            // =========================================================================
+            const TetMusicPlayer = {
+                ctx: null,
+                masterGain: null,
+                reverbNode: null,
+                reverbGain: null,
+                isPlaying: false,
+                timerId: null,
+                stepIndex: 0,
+                trackMode: 0, // 0: Ngày Tết Quê Em, 1: Tết Đong Đầy, 2: Xuân Đã Về, 3: Tiếng Pháo & Trống Xuân, 4: MP3 riêng
+                customAudioEl: null,
+                customAudioName: "",
+
+                TRACK_NAMES: [
+                    "Ngày Tết Quê Em",
+                    "Tết Đong Đầy",
+                    "Xuân Đã Về",
+                    "Tiếng Pháo & Trống Xuân"
+                ],
+
+                // Bảng tần số nốt nhạc mở rộng (Hz)
+                NOTES: {
+                    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.00, A3: 220.00, B3: 246.94,
+                    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+                    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+                    C6: 1046.50, D6: 1174.66, E6: 1318.51, REST: 0
+                },
+
+                // Bản 1: "Ngày Tết Quê Em" - Điệp khúc kinh điển nhận ra ngay từ giây đầu tiên
+                // Format mỗi bước: [melodyFreq, harmonyFreq, bassFreq, durationSec, drumType ('kick'|'snare'|'cymbal'|'roll'|null), instrument ('tranh'|'flute'|'bell')]
+                getNgayTetQueEmSequence() {
+                    const N = this.NOTES;
+                    return [
+                        // "Tết Tết Tết Tết đến rồi!"
+                        [N.G5, N.E5, N.C3, 0.21, "kick", "tranh"],
+                        [N.G5, N.E5, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.G5, N.E5, N.C3, 0.21, "kick", "tranh"],
+                        [N.G5, N.E5, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.E5, N.C5, N.C3, 0.21, "kick", "tranh"],
+                        [N.G5, N.E5, N.E3, 0.21, "snare", "tranh"],
+                        [N.A5, N.F5, N.F3, 0.46, "kick", "bell"],
+
+                        // "Tết Tết Tết Tết đến rồi!"
+                        [N.A5, N.F5, N.F3, 0.21, "kick", "tranh"],
+                        [N.A5, N.F5, N.C4, 0.21, "cymbal", "tranh"],
+                        [N.A5, N.F5, N.F3, 0.21, "kick", "tranh"],
+                        [N.A5, N.F5, N.C4, 0.21, "cymbal", "tranh"],
+                        [N.G5, N.E5, N.C3, 0.21, "kick", "tranh"],
+                        [N.E5, N.C5, N.E3, 0.21, "snare", "tranh"],
+                        [N.D5, N.B4, N.G3, 0.46, "kick", "bell"],
+
+                        // "Tết Tết Tết Tết đến rồi!"
+                        [N.E5, N.C5, N.C3, 0.21, "kick", "tranh"],
+                        [N.E5, N.C5, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.E5, N.C5, N.C3, 0.21, "kick", "tranh"],
+                        [N.E5, N.C5, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.D5, N.B4, N.G3, 0.21, "kick", "tranh"],
+                        [N.C5, N.A4, N.A3, 0.21, "snare", "tranh"],
+                        [N.D5, N.B4, N.G3, 0.46, "kick", "bell"],
+
+                        // "Tết đến trong tim mọi người!"
+                        [N.E5, N.C5, N.C3, 0.23, "kick", "flute"],
+                        [N.G5, N.E5, N.E3, 0.23, "cymbal", "flute"],
+                        [N.E5, N.C5, N.G3, 0.23, "kick", "flute"],
+                        [N.D5, N.B4, N.G3, 0.23, "snare", "flute"],
+                        [N.C5, N.G4, N.C3, 0.30, "kick", "tranh"],
+                        [N.C5, N.E4, N.G3, 0.58, "roll", "bell"],
+
+                        // "Mừng ngày Tết trên khắp quê tôi..."
+                        [N.C5, N.E4, N.C3, 0.21, "kick", "tranh"],
+                        [N.D5, N.F4, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.E5, N.G4, N.C3, 0.21, "kick", "tranh"],
+                        [N.G5, N.C5, N.E3, 0.21, "snare", "tranh"],
+                        [N.A5, N.C5, N.F3, 0.34, "kick", "flute"],
+                        [N.G5, N.B4, N.G3, 0.21, "cymbal", "tranh"],
+                        [N.E5, N.G4, N.C3, 0.42, "kick", "bell"],
+
+                        // "Ngàn hoa thơm khoe sắc xinh tươi..."
+                        [N.D5, N.G4, N.G3, 0.21, "kick", "tranh"],
+                        [N.E5, N.G4, N.B3, 0.21, "cymbal", "tranh"],
+                        [N.G5, N.B4, N.D4, 0.21, "kick", "tranh"],
+                        [N.E5, N.G4, N.B3, 0.21, "snare", "tranh"],
+                        [N.D5, N.F4, N.G3, 0.34, "kick", "flute"],
+                        [N.C5, N.E4, N.C3, 0.62, "roll", "bell"]
+                    ];
+                },
+
+                // Bản 2: "Tết Đong Đầy" - Giai điệu tình yêu ngọt ngào chuẩn trend TikTok
+                getTetDongDaySequence() {
+                    const N = this.NOTES;
+                    return [
+                        [N.E5, N.C5, N.C3, 0.28, "kick", "tranh"],
+                        [N.G5, N.E5, N.G3, 0.28, null, "tranh"],
+                        [N.A5, N.F5, N.A3, 0.28, "snare", "bell"],
+                        [N.G5, N.E5, N.E3, 0.28, null, "tranh"],
+                        [N.E5, N.C5, N.F3, 0.28, "kick", "flute"],
+                        [N.D5, N.B4, N.C4, 0.28, null, "tranh"],
+                        [N.C5, N.A4, N.F3, 0.52, "cymbal", "bell"],
+
+                        [N.D5, N.B4, N.G3, 0.28, "kick", "tranh"],
+                        [N.E5, N.C5, N.D4, 0.28, null, "tranh"],
+                        [N.G5, N.E5, N.G3, 0.42, "snare", "flute"],
+                        [N.E5, N.C5, N.E3, 0.28, null, "tranh"],
+                        [N.D5, N.B4, N.G3, 0.28, "kick", "tranh"],
+                        [N.C5, N.G4, N.C3, 0.64, "cymbal", "bell"],
+
+                        [N.A5, N.F5, N.F3, 0.28, "kick", "flute"],
+                        [N.C6, N.A5, N.C4, 0.28, null, "bell"],
+                        [N.B5, N.G5, N.G3, 0.28, "snare", "tranh"],
+                        [N.G5, N.E5, N.D4, 0.28, null, "tranh"],
+                        [N.A5, N.F5, N.A3, 0.42, "kick", "flute"],
+                        [N.G5, N.E5, N.E3, 0.28, null, "tranh"],
+                        [N.E5, N.C5, N.A3, 0.56, "cymbal", "bell"],
+
+                        [N.F5, N.D5, N.D3, 0.28, "kick", "tranh"],
+                        [N.G5, N.E5, N.A3, 0.28, null, "tranh"],
+                        [N.A5, N.F5, N.F3, 0.28, "snare", "flute"],
+                        [N.G5, N.E5, N.G3, 0.28, null, "tranh"],
+                        [N.D5, N.B4, N.G3, 0.34, "kick", "tranh"],
+                        [N.C5, N.E4, N.C3, 0.68, "roll", "bell"]
+                    ];
+                },
+
+                // Bản 3: "Xuân Đã Về" - Giai điệu xuân truyền thống rộn ràng, ấm áp
+                getXuanDaVeSequence() {
+                    const N = this.NOTES;
+                    return [
+                        [N.C5, N.E4, N.C3, 0.24, "kick", "tranh"],
+                        [N.E5, N.G4, N.G3, 0.24, "cymbal", "tranh"],
+                        [N.G5, N.C5, N.C3, 0.36, "kick", "flute"],
+                        [N.A5, N.C5, N.F3, 0.24, "snare", "tranh"],
+                        [N.G5, N.B4, N.G3, 0.48, "kick", "bell"],
+
+                        [N.E5, N.G4, N.C3, 0.24, "kick", "tranh"],
+                        [N.D5, N.F4, N.G3, 0.24, "cymbal", "tranh"],
+                        [N.C5, N.E4, N.A3, 0.36, "kick", "flute"],
+                        [N.D5, N.F4, N.D3, 0.24, "snare", "tranh"],
+                        [N.E5, N.G4, N.G3, 0.48, "kick", "bell"],
+
+                        [N.G5, N.C5, N.C3, 0.24, "kick", "flute"],
+                        [N.A5, N.C5, N.F3, 0.24, "cymbal", "flute"],
+                        [N.C6, N.E5, N.C4, 0.42, "kick", "bell"],
+                        [N.A5, N.C5, N.F3, 0.24, "snare", "tranh"],
+                        [N.G5, N.B4, N.G3, 0.24, "cymbal", "tranh"],
+                        [N.E5, N.G4, N.C3, 0.44, "kick", "tranh"],
+
+                        [N.D5, N.F4, N.G3, 0.24, "kick", "tranh"],
+                        [N.E5, N.G4, N.B3, 0.24, "snare", "tranh"],
+                        [N.D5, N.F4, N.G3, 0.24, "kick", "tranh"],
+                        [N.C5, N.E4, N.C3, 0.68, "roll", "bell"]
+                    ];
+                },
+
+                // Bản 4: "Tiếng Pháo & Trống Xuân" - Không khí múa lân & pháo nổ giao thừa
+                getFestiveDrumAndFireworkSequence() {
+                    const N = this.NOTES;
+                    return [
+                        [N.C5, N.G4, N.C3, 0.18, "kick", "bell"],
+                        [N.REST, N.REST, N.REST, 0.18, "cymbal", "tranh"],
+                        [N.G5, N.C5, N.G3, 0.18, "kick", "bell"],
+                        [N.REST, N.REST, N.REST, 0.18, "snare", "tranh"],
+                        [N.C5, N.G4, N.C3, 0.14, "kick", "tranh"],
+                        [N.D5, N.A4, N.G3, 0.14, "snare", "tranh"],
+                        [N.E5, N.C5, N.C3, 0.14, "kick", "tranh"],
+                        [N.G5, N.D5, N.G3, 0.34, "roll", "bell"],
+
+                        [N.A5, N.E5, N.F3, 0.18, "kick", "bell"],
+                        [N.G5, N.D5, N.C3, 0.18, "cymbal", "tranh"],
+                        [N.E5, N.C5, N.G3, 0.18, "kick", "tranh"],
+                        [N.G5, N.D5, N.G3, 0.18, "cymbal", "tranh"],
+                        [N.C6, N.G5, N.C3, 0.45, "firework", "bell"],
+                        [N.REST, N.REST, N.REST, 0.35, "cymbal", "tranh"]
+                    ];
+                },
+
+                initContext() {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            this.ctx = new AudioCtx();
+
+                            // Tạo Master Gain chống vỡ tiếng
+                            this.masterGain = this.ctx.createGain();
+                            this.masterGain.gain.setValueAtTime(0.85, this.ctx.currentTime);
+                            this.masterGain.connect(this.ctx.destination);
+
+                            // Tạo bộ tạo vang phòng hòa nhạc (Convolver Reverb) cho âm thanh Đàn Tranh & Chuông Xuân ngân vang
+                            this.reverbNode = this.ctx.createConvolver();
+                            this.reverbNode.buffer = this.createImpulseResponse(1.6, 2.8);
+
+                            this.reverbGain = this.ctx.createGain();
+                            this.reverbGain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+
+                            this.reverbNode.connect(this.reverbGain);
+                            this.reverbGain.connect(this.masterGain);
+                        }
+                    }
+                    if (this.ctx && this.ctx.state === "suspended") {
+                        this.ctx.resume().catch(() => {});
+                    }
+                },
+
+                createImpulseResponse(duration, decay) {
+                    const sampleRate = this.ctx.sampleRate;
+                    const length = Math.floor(sampleRate * duration);
+                    const impulse = this.ctx.createBuffer(2, length, sampleRate);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const channelData = impulse.getChannelData(ch);
+                        for (let i = 0; i < length; i++) {
+                            channelData[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+                        }
+                    }
+                    return impulse;
+                },
+
+                // Mô phỏng âm thanh Đàn Tranh Việt Nam (tiếng gảy sắc nét, ngân vang kèm luyến nhẹ)
+                playDanTranh(freq, duration) {
+                    if (!this.ctx || !freq || freq <= 0) return;
+                    const now = this.ctx.currentTime;
+
+                    const osc1 = this.ctx.createOscillator();
+                    const osc2 = this.ctx.createOscillator();
+                    const filter = this.ctx.createBiquadFilter();
+                    const gain = this.ctx.createGain();
+
+                    osc1.type = "sawtooth";
+                    osc2.type = "triangle";
+
+                    // Hiệu ứng nhấn dây đặc trưng của đàn tranh lúc bắt đầu gảy
+                    osc1.frequency.setValueAtTime(freq * 0.988, now);
+                    osc1.frequency.exponentialRampToValueAtTime(freq, now + 0.045);
+
+                    osc2.frequency.setValueAtTime(freq * 2, now);
+
+                    filter.type = "lowpass";
+                    filter.frequency.setValueAtTime(freq * 6.5, now);
+                    filter.frequency.exponentialRampToValueAtTime(freq * 1.6, now + duration * 1.6);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.11, now + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.9);
+
+                    const osc2Gain = this.ctx.createGain();
+                    osc2Gain.gain.setValueAtTime(0.25, now);
+
+                    osc1.connect(filter);
+                    osc2.connect(osc2Gain);
+                    osc2Gain.connect(filter);
+                    filter.connect(gain);
+
+                    gain.connect(this.masterGain);
+                    if (this.reverbNode) gain.connect(this.reverbNode);
+
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + duration * 1.95);
+                    osc2.stop(now + duration * 1.95);
+                },
+
+                // Mô phỏng Sáo Trúc ấm áp
+                playSaoTruc(freq, duration) {
+                    if (!this.ctx || !freq || freq <= 0) return;
+                    const now = this.ctx.currentTime;
+
+                    const osc = this.ctx.createOscillator();
+                    const vibrato = this.ctx.createOscillator();
+                    const vibratoGain = this.ctx.createGain();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    // Ngân nhẹ kiểu sáo trúc
+                    vibrato.type = "sine";
+                    vibrato.frequency.setValueAtTime(5.5, now);
+                    vibratoGain.gain.setValueAtTime(freq * 0.012, now);
+
+                    vibrato.connect(vibratoGain);
+                    vibratoGain.connect(osc.frequency);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.115, now + 0.045);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.5);
+
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+                    if (this.reverbNode) gain.connect(this.reverbNode);
+
+                    osc.start(now);
+                    vibrato.start(now);
+                    osc.stop(now + duration * 1.55);
+                    vibrato.stop(now + duration * 1.55);
+                },
+
+                // Mô phỏng Chuông Xuân lấp lánh
+                playSpringBell(freq, duration) {
+                    if (!this.ctx || !freq || freq <= 0) return;
+                    const now = this.ctx.currentTime;
+
+                    const oscMain = this.ctx.createOscillator();
+                    const oscOver = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    const overGain = this.ctx.createGain();
+
+                    oscMain.type = "sine";
+                    oscOver.type = "triangle";
+
+                    oscMain.frequency.setValueAtTime(freq, now);
+                    oscOver.frequency.setValueAtTime(freq * 2.0, now);
+
+                    overGain.gain.setValueAtTime(0.22, now);
+                    overGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.9);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.11, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 2.1);
+
+                    oscMain.connect(gain);
+                    oscOver.connect(overGain);
+                    overGain.connect(gain);
+
+                    gain.connect(this.masterGain);
+                    if (this.reverbNode) gain.connect(this.reverbNode);
+
+                    oscMain.start(now);
+                    oscOver.start(now);
+                    oscMain.stop(now + duration * 2.15);
+                    oscOver.stop(now + duration * 2.15);
+                },
+
+                // Âm trầm đệm nhịp (Bassline)
+                playBassNote(freq, duration) {
+                    if (!this.ctx || !freq || freq <= 0) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.linearRampToValueAtTime(0.09, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.2);
+
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+
+                    osc.start(now);
+                    osc.stop(now + duration * 1.25);
+                },
+
+                // Bộ gõ Trống Lân & Chũm Chọe ngày Tết
+                playDrum(type) {
+                    if (!this.ctx || !type) return;
+                    const now = this.ctx.currentTime;
+
+                    if (type === "kick") {
+                        // Tiếng trống cái (Tùng!)
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = "sine";
+                        osc.frequency.setValueAtTime(160, now);
+                        osc.frequency.exponentialRampToValueAtTime(46, now + 0.16);
+
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.19);
+                    } else if (type === "snare") {
+                        // Tiếng tang trống (Cắc!)
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(340, now);
+                        osc.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+
+                        gain.gain.setValueAtTime(0.11, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+
+                        osc.connect(gain);
+                        gain.connect(this.masterGain);
+                        osc.start(now);
+                        osc.stop(now + 0.1);
+                    } else if (type === "cymbal") {
+                        // Tiếng chũm chọe múa lân (Xèng!)
+                        const bufferSize = Math.floor(this.ctx.sampleRate * 0.14);
+                        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                        const data = buffer.getChannelData(0);
+                        for (let i = 0; i < bufferSize; i++) {
+                            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.045));
+                        }
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = buffer;
+
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = "highpass";
+                        filter.frequency.setValueAtTime(3200, now);
+
+                        const gain = this.ctx.createGain();
+                        gain.gain.setValueAtTime(0.075, now);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+                        noise.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(this.masterGain);
+                        noise.start(now);
+                    } else if (type === "roll") {
+                        // Hồi trống rộn ràng (Tùng cắc tùng!)
+                        this.playDrum("kick");
+                        setTimeout(() => this.playDrum("snare"), 85);
+                        setTimeout(() => {
+                            this.playDrum("kick");
+                            this.playDrum("cymbal");
+                        }, 170);
+                    } else if (type === "firework") {
+                        this.playFireworkPop();
+                    }
+                },
+
+                // Tiếng pháo hoa / pháo Tết nổ giòn
+                playFireworkPop() {
+                    if (!this.ctx || !this.isPlaying) return;
+                    const now = this.ctx.currentTime;
+                    const bufferSize = Math.floor(this.ctx.sampleRate * 0.24);
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.055));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.setValueAtTime(850 + Math.random() * 950, now);
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.masterGain);
+                    if (this.reverbNode) gain.connect(this.reverbNode);
+                    noise.start(now);
+                },
+
+                getActiveSequence() {
+                    if (this.trackMode === 0) return this.getNgayTetQueEmSequence();
+                    if (this.trackMode === 1) return this.getTetDongDaySequence();
+                    if (this.trackMode === 2) return this.getXuanDaVeSequence();
+                    return this.getFestiveDrumAndFireworkSequence();
+                },
+
+                scheduleNextStep() {
+                    if (!this.isPlaying || this.trackMode === 4) return;
+
+                    const seq = this.getActiveSequence();
+                    const [melodyFreq, harmonyFreq, bassFreq, dur, drumType, instType] = seq[this.stepIndex % seq.length];
+
+                    if (melodyFreq > 0) {
+                        if (instType === "flute") {
+                            this.playSaoTruc(melodyFreq, dur);
+                        } else if (instType === "bell") {
+                            this.playSpringBell(melodyFreq, dur);
+                        } else {
+                            this.playDanTranh(melodyFreq, dur);
+                        }
+                    }
+
+                    if (harmonyFreq > 0) {
+                        this.playDanTranh(harmonyFreq, dur * 0.9);
+                    }
+
+                    if (bassFreq > 0) {
+                        this.playBassNote(bassFreq, dur);
+                    }
+
+                    if (drumType) {
+                        this.playDrum(drumType);
+                    }
+
+                    this.stepIndex = (this.stepIndex + 1) % seq.length;
+                    this.timerId = setTimeout(() => this.scheduleNextStep(), dur * 1000);
+                },
+
+                start() {
+                    if (this.isPlaying) return;
+                    this.isPlaying = true;
+                    this.hideSoundPrompt();
+                    this.updateUI();
+
+                    if (this.trackMode === 4 && this.customAudioEl) {
+                        this.customAudioEl.play().catch(() => {});
+                        return;
+                    }
+
+                    this.initContext();
+                    this.stepIndex = 0;
+                    this.scheduleNextStep();
+                },
+
+                stop() {
+                    this.isPlaying = false;
+                    if (this.timerId) {
+                        clearTimeout(this.timerId);
+                        this.timerId = null;
+                    }
+                    if (this.customAudioEl) {
+                        this.customAudioEl.pause();
+                    }
+                    this.updateUI();
+                },
+
+                toggle() {
+                    if (this.isPlaying) {
+                        this.stop();
+                    } else {
+                        this.start();
+                    }
+                },
+
+                cycleTrack() {
+                    if (this.timerId) {
+                        clearTimeout(this.timerId);
+                        this.timerId = null;
+                    }
+                    if (this.customAudioEl) {
+                        this.customAudioEl.pause();
+                    }
+
+                    // Xoay vòng qua 4 bản nhạc Tết tích hợp sẵn
+                    if (this.trackMode >= 3) {
+                        this.trackMode = 0;
+                    } else {
+                        this.trackMode += 1;
+                    }
+
+                    this.stepIndex = 0;
+                    this.updateUI();
+
+                    if (!this.isPlaying) {
+                        this.start();
+                    } else {
+                        this.initContext();
+                        this.scheduleNextStep();
+                    }
+                },
+
+                setCustomAudioFile(file) {
+                    if (!file) return;
+                    if (this.timerId) {
+                        clearTimeout(this.timerId);
+                        this.timerId = null;
+                    }
+                    const objectUrl = URL.createObjectURL(file);
+                    if (!this.customAudioEl) {
+                        this.customAudioEl = new Audio();
+                        this.customAudioEl.loop = true;
+                    }
+                    this.customAudioEl.src = objectUrl;
+                    this.customAudioName = file.name.replace(/\.[^/.]+$/, "").slice(0, 18);
+                    this.trackMode = 4;
+                    this.isPlaying = true;
+                    this.hideSoundPrompt();
+                    this.updateUI();
+                    this.customAudioEl.play().catch(() => {});
+                },
+
+                hideSoundPrompt() {
+                    const banner = document.getElementById("soundPromptBanner");
+                    if (banner) {
+                        banner.style.opacity = "0";
+                        banner.style.pointerEvents = "none";
+                        setTimeout(() => {
+                            banner.style.display = "none";
+                        }, 500);
+                    }
+                },
+
+                updateUI() {
+                    const icon = document.getElementById("musicIcon");
+                    const label = document.getElementById("musicLabel");
+                    const trackLabel = document.getElementById("trackNameLabel");
+
+                    if (icon && label) {
+                        icon.textContent = this.isPlaying ? "🔊" : "🔇";
+                        label.textContent = this.isPlaying ? "Đang phát Nhạc Tết" : "Bật Nhạc Tết";
+                    }
+
+                    if (trackLabel) {
+                        if (this.trackMode === 4) {
+                            trackLabel.textContent = this.customAudioName || "MP3 của bạn";
+                        } else {
+                            trackLabel.textContent = this.TRACK_NAMES[this.trackMode] || "Ngày Tết Quê Em";
+                        }
+                    }
+                }
+            };
+
+            // =========================================================================
+            // 2. KỊCH BẢN LỜI CHÚC CHUẨN TREND TIKTOK DÀNH TẶNG BẠN GÁI 2027
+            // =========================================================================
+            const SYSTEM_FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+            const DEFAULT_GREETINGS = [
+                { text: "HAPPY NEW YEAR", hold: 2300 },
+                { text: "2027", hold: 2300 },
+                { text: "CẢM ƠN EM", hold: 2100 },
+                { text: "VÌ ĐÃ BÊN ANH", hold: 2200 },
+                { text: "TRONG SUỐT NĂM QUA", hold: 2400 },
+                { text: "NĂM MỚI 2027", hold: 2300 },
+                { text: "CHÚC EM YÊU", hold: 2200 },
+                { text: "LUÔN XINH ĐẸP", hold: 2300 },
+                { text: "MÃI BÌNH AN", hold: 2200 },
+                { text: "LUÔN HẠNH PHÚC", hold: 2300 },
+                { text: "MỌI ĐIỀU TỐT ĐẸP NHẤT", hold: 2500 },
+                { text: "SẼ ĐẾN VỚI EM", hold: 2300 },
+                { text: "YÊU EM RẤT NHIỀU ❤️", hold: 2700 }
+            ];
+
+            let customGreetings = DEFAULT_GREETINGS.map(item => ({ ...item }));
+            let girlfriendName = "";
+            let SEQUENCE = [];
+
+            function buildSequence(greetingsList, customName = "") {
+                const seq = [
+                    { text: "3", hold: 900, disperse: 320, type: "countdown" },
+                    { text: "2", hold: 900, disperse: 320, type: "countdown" },
+                    { text: "1", hold: 900, disperse: 450, type: "countdown", bigBurst: true }
+                ];
+
+                const trimmedName = customName.trim();
+                if (trimmedName) {
+                    seq.push({
+                        text: `GỬI ${trimmedName.toUpperCase()} ♥`,
+                        hold: 2400,
+                        disperse: 700,
+                        type: "text",
+                        isHeroYear: false
+                    });
+                }
+
+                greetingsList.forEach((item) => {
+                    const textStr = (typeof item === "string" ? item : item.text).trim();
+                    if (!textStr) return;
+                    const holdTime = (typeof item === "object" && item.hold) ? item.hold : 2300;
+                    seq.push({
+                        text: textStr,
+                        hold: holdTime,
+                        disperse: 700,
+                        type: "text",
+                        isHeroYear: textStr === "2027"
+                    });
+                });
+
+                // Màn kết (Grand Finale): Trái tim hạt trắng 3D đập nhịp + HAPPY NEW YEAR 2027 + Pháo hoa trắng
+                seq.push({
+                    text: trimmedName ? `HAPPY NEW YEAR 2027 • ${trimmedName.toUpperCase()}` : "HAPPY NEW YEAR 2027",
+                    hold: 8500,
+                    disperse: 900,
+                    type: "heartFinale"
+                });
+
+                return seq;
+            }
+
+            SEQUENCE = buildSequence(customGreetings, girlfriendName);
+
+            // =========================================================================
+            // 3. KHỞI TẠO CANVAS VÀ KÍCH THƯỚC AN TOÀN (KHÔNG BAO GIỜ 0x0)
+            // =========================================================================
+            const canvas = document.getElementById("particleCanvas");
+            const ctx = canvas.getContext("2d", { alpha: false });
+
+            const offCanvas = document.createElement("canvas");
+            const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+
+            let width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 360);
+            let height = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, 640);
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            const pointer = { x: -9999, y: -9999, active: false };
+
+            // =========================================================================
+            // 4. LỚP HẠT TRẮNG TINH KHIẾT (WHITE PARTICLE) & BỤI SAO NỀN
+            // =========================================================================
+            class TextParticle {
+                constructor() {
+                    this.x = width * 0.5 + (Math.random() - 0.5) * width * 0.8;
+                    this.y = height * 0.5 + (Math.random() - 0.5) * height * 0.8;
+                    this.tx = this.x;
+                    this.ty = this.y;
+                    this.vx = 0;
+                    this.vy = 0;
+
+                    this.baseSize = Math.random() * 1.3 + 0.9;
+                    this.size = this.baseSize;
+                    this.alpha = Math.random() * 0.35 + 0.65;
+                    this.twinklePhase = Math.random() * Math.PI * 2;
+                    this.twinkleSpeed = Math.random() * 0.04 + 0.02;
+
+                    this.ease = Math.random() * 0.03 + 0.055;
+                    this.friction = 0.82;
+                    this.isFree = false;
+                    this.isHeartMember = false;
+                    this.heartRelX = 0;
+                    this.heartRelY = 0;
+                }
+
+                update(time, stateMode, heartScale) {
+                    this.twinklePhase += this.twinkleSpeed;
+
+                    if (this.isFree) {
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        this.vx *= 0.985;
+                        this.vy *= 0.985;
+                        if (this.x < 0) this.x = width;
+                        if (this.x > width) this.x = 0;
+                        if (this.y < 0) this.y = height;
+                        if (this.y > height) this.y = 0;
+                        return;
+                    }
+
+                    let targetX = this.tx;
+                    let targetY = this.ty;
+
+                    if (stateMode === "heartFinale" && this.isHeartMember) {
+                        const cx = width * 0.5;
+                        const cy = height * 0.44;
+                        targetX = cx + this.heartRelX * heartScale;
+                        targetY = cy + this.heartRelY * heartScale;
+                    }
+
+                    if (pointer.active) {
+                        const dx = this.x - pointer.x;
+                        const dy = this.y - pointer.y;
+                        const distSq = dx * dx + dy * dy;
+                        const radius = Math.min(width, height) * 0.14;
+                        if (distSq < radius * radius && distSq > 1) {
+                            const dist = Math.sqrt(distSq);
+                            const force = ((radius - dist) / radius) * 5.2;
+                            this.vx += (dx / dist) * force;
+                            this.vy += (dy / dist) * force;
+                        }
+                    }
+
+                    const ax = (targetX - this.x) * this.ease;
+                    const ay = (targetY - this.y) * this.ease;
+
+                    this.vx = (this.vx + ax) * this.friction;
+                    this.vy = (this.vy + ay) * this.friction;
+
+                    if (stateMode === "hold" || stateMode === "heartFinale") {
+                        this.vx += Math.cos(time * 0.002 + this.twinklePhase) * 0.025;
+                        this.vy += Math.sin(time * 0.0022 + this.twinklePhase) * 0.025;
+                    }
+
+                    this.x += this.vx;
+                    this.y += this.vy;
+                }
+
+                draw(ctx) {
+                    const flicker = 0.85 + 0.15 * Math.sin(this.twinklePhase);
+                    const currentAlpha = this.isFree ? this.alpha * 0.32 * flicker : this.alpha * flicker;
+                    const r = this.size * (this.isFree ? 0.72 : 1);
+
+                    ctx.fillStyle = `rgba(255, 255, 255, ${currentAlpha.toFixed(3)})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            class AmbientStar {
+                constructor() {
+                    this.reset();
+                }
+                reset() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.size = Math.random() * 1.1 + 0.3;
+                    this.vy = -(Math.random() * 0.18 + 0.04);
+                    this.vx = (Math.random() - 0.5) * 0.08;
+                    this.alpha = Math.random() * 0.4 + 0.12;
+                    this.phase = Math.random() * Math.PI * 2;
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.phase += 0.025;
+                    if (this.y < -5) {
+                        this.y = height + 5;
+                        this.x = Math.random() * width;
+                    }
+                    if (this.x < -5) this.x = width + 5;
+                    if (this.x > width + 5) this.x = -5;
+                }
+                draw(ctx) {
+                    const a = this.alpha * (0.65 + 0.35 * Math.sin(this.phase));
+                    ctx.fillStyle = `rgba(255, 255, 255, ${a.toFixed(3)})`;
+                    ctx.fillRect(this.x, this.y, this.size, this.size);
+                }
+            }
+
+            // Pháo hoa trắng tối giản cho màn kết
+            class MinimalFirework {
+                constructor() {
+                    this.sparks = [];
+                    const cx = width * (0.18 + Math.random() * 0.64);
+                    const cy = height * (0.14 + Math.random() * 0.34);
+                    const count = 34 + Math.floor(Math.random() * 16);
+                    for (let i = 0; i < count; i++) {
+                        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.12;
+                        const speed = 1.4 + Math.random() * 2.8;
+                        this.sparks.push({
+                            x: cx,
+                            y: cy,
+                            vx: Math.cos(angle) * speed,
+                            vy: Math.sin(angle) * speed,
+                            alpha: 1,
+                            decay: 0.015 + Math.random() * 0.01
+                        });
+                    }
+                    // Tiếng pháo hoa nhẹ nhàng nếu nhạc đang bật
+                    TetMusicPlayer.playFireworkPop();
+                }
+
+                update() {
+                    for (let i = this.sparks.length - 1; i >= 0; i--) {
+                        const s = this.sparks[i];
+                        s.x += s.vx;
+                        s.y += s.vy;
+                        s.vy += 0.032;
+                        s.vx *= 0.975;
+                        s.vy *= 0.975;
+                        s.alpha -= s.decay;
+                        if (s.alpha <= 0) {
+                            this.sparks.splice(i, 1);
+                        }
+                    }
+                }
+
+                draw(ctx) {
+                    for (let i = 0; i < this.sparks.length; i++) {
+                        const s = this.sparks[i];
+                        ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, s.alpha).toFixed(3)})`;
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, 1.25, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+            }
+
+            // =========================================================================
+            // 5. LẤY MẪU TỌA ĐỘ CHỮ & TRÁI TIM 3D TỪ CANVAS ẨN
+            // =========================================================================
+            function wrapLines(context, text, maxWidth) {
+                const words = text.split(" ");
+                const lines = [];
+                let currentLine = words[0] || "";
+
+                for (let i = 1; i < words.length; i++) {
+                    const testLine = currentLine + " " + words[i];
+                    const metrics = context.measureText(testLine);
+                    if (metrics.width > maxWidth && currentLine.length > 0) {
+                        lines.push(currentLine);
+                        currentLine = words[i];
+                    } else {
+                        currentLine = testLine;
+                    }
+                }
+                if (currentLine) lines.push(currentLine);
+                return lines;
+            }
+
+            function sampleTextPoints(text, options = {}) {
+                const safeW = Math.max(width, 320);
+                const safeH = Math.max(height, 480);
+
+                offCanvas.width = safeW;
+                offCanvas.height = safeH;
+                offCtx.clearRect(0, 0, safeW, safeH);
+
+                const isCountdown = options.type === "countdown";
+                const isHeroYear = options.isHeroYear === true;
+                const customCenterY = options.centerY || safeH * 0.48;
+                const maxTextWidth = safeW * 0.84;
+
+                let fontSize;
+                if (isCountdown) {
+                    fontSize = Math.min(safeW * 0.48, safeH * 0.34, 240);
+                } else if (isHeroYear) {
+                    fontSize = Math.min(safeW * 0.3, safeH * 0.22, 165);
+                } else if (options.customFontSize) {
+                    fontSize = options.customFontSize;
+                } else {
+                    fontSize = Math.min(safeW * 0.125, 76);
+                }
+                fontSize = Math.max(fontSize, 22);
+
+                offCtx.fillStyle = "#ffffff";
+                offCtx.textAlign = "center";
+                offCtx.textBaseline = "middle";
+                offCtx.font = `800 ${fontSize}px ${SYSTEM_FONT_STACK}`;
+
+                let lines = wrapLines(offCtx, text, maxTextWidth);
+
+                while (lines.length > 3 && fontSize > 20) {
+                    fontSize -= 4;
+                    offCtx.font = `800 ${fontSize}px ${SYSTEM_FONT_STACK}`;
+                    lines = wrapLines(offCtx, text, maxTextWidth);
+                }
+
+                for (let line of lines) {
+                    while (offCtx.measureText(line).width > maxTextWidth && fontSize > 18) {
+                        fontSize -= 2;
+                        offCtx.font = `800 ${fontSize}px ${SYSTEM_FONT_STACK}`;
+                    }
+                }
+
+                const lineHeight = fontSize * 1.26;
+                const totalHeight = lines.length * lineHeight;
+                const startY = customCenterY - totalHeight / 2 + lineHeight / 2;
+
+                lines.forEach((line, idx) => {
+                    offCtx.fillText(line, safeW / 2, startY + idx * lineHeight);
+                });
+
+                const imageData = offCtx.getImageData(0, 0, safeW, safeH).data;
+                const points = [];
+                const isMobile = safeW < 640;
+                const gap = isCountdown ? (isMobile ? 4 : 5) : (isMobile ? 3 : 4);
+
+                for (let y = 0; y < safeH; y += gap) {
+                    for (let x = 0; x < safeW; x += gap) {
+                        const alpha = imageData[(y * safeW + x) * 4 + 3];
+                        if (alpha > 128) {
+                            points.push({
+                                x: x + (Math.random() - 0.5) * 1.1,
+                                y: y + (Math.random() - 0.5) * 1.1,
+                                isHeart: false
+                            });
+                        }
+                    }
+                }
+
+                for (let i = points.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = points[i];
+                    points[i] = points[j];
+                    points[j] = temp;
+                }
+
+                return points;
+            }
+
+            function sampleHeartFinalePoints(captionText) {
+                const points = [];
+                const scaleBase = Math.min(width, height) * 0.0155;
+                const heartParticleCount = width < 640 ? 680 : 920;
+
+                for (let i = 0; i < heartParticleCount; i++) {
+                    const t = Math.random() * Math.PI * 2;
+                    const fillFactor = Math.pow(Math.random(), 0.35);
+                    const rawX = 16 * Math.pow(Math.sin(t), 3);
+                    const rawY = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+                    const relX = rawX * fillFactor * scaleBase;
+                    const relY = rawY * fillFactor * scaleBase;
+
+                    points.push({
+                        x: width * 0.5 + relX,
+                        y: height * 0.44 + relY,
+                        isHeart: true,
+                        relX: relX,
+                        relY: relY
+                    });
+                }
+
+                const subFontSize = Math.max(Math.min(width * 0.052, 32), 18);
+                const textPts = sampleTextPoints(captionText, {
+                    type: "text",
+                    customFontSize: subFontSize,
+                    centerY: height * 0.77
+                });
+
+                return points.concat(textPts);
+            }
+
+            // =========================================================================
+            // 6. QUẢN LÝ HỆ THỐNG HẠT & VÒNG LẶP TRÌNH DIỄN
+            // =========================================================================
+            const MAX_PARTICLES = width < 640 ? 1500 : 2200;
+            const particles = [];
+            for (let i = 0; i < MAX_PARTICLES; i++) {
+                particles.push(new TextParticle());
+            }
+
+            const ambientStars = [];
+            const STAR_COUNT = width < 640 ? 55 : 95;
+            for (let i = 0; i < STAR_COUNT; i++) {
+                ambientStars.push(new AmbientStar());
+            }
+
+            const fireworks = [];
+            let lastFireworkTime = 0;
+
+            let currentStepIndex = 0;
+            let phaseState = "hold";
+            let phaseStartTime = performance.now();
+            let totalSequenceDuration = SEQUENCE.reduce((sum, s) => sum + s.hold + s.disperse, 0);
+
+            function applyStepTargets(step, instantSnap = false) {
+                let targetPoints = [];
+                if (step.type === "heartFinale") {
+                    targetPoints = sampleHeartFinalePoints(step.text);
+                } else {
+                    targetPoints = sampleTextPoints(step.text, step);
+                }
+
+                const activeCount = Math.min(targetPoints.length, particles.length);
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (i < activeCount) {
+                        const pt = targetPoints[i];
+                        p.isFree = false;
+                        p.tx = pt.x;
+                        p.ty = pt.y;
+                        p.isHeartMember = Boolean(pt.isHeart);
+                        p.heartRelX = pt.relX || 0;
+                        p.heartRelY = pt.relY || 0;
+
+                        if (instantSnap) {
+                            p.x = pt.x;
+                            p.y = pt.y;
+                            p.vx = 0;
+                            p.vy = 0;
+                        } else {
+                            p.vx += (Math.random() - 0.5) * 3.5;
+                            p.vy += (Math.random() - 0.5) * 3.5;
+                        }
+                    } else {
+                        p.isFree = true;
+                        p.isHeartMember = false;
+                        p.vx = (Math.random() - 0.5) * 1.2;
+                        p.vy = (Math.random() - 0.5) * 1.2;
+                    }
+                }
+            }
+
+            function triggerDisperse(step) {
+                const cx = width * 0.5;
+                const cy = height * 0.48;
+                const isBigBurst = Boolean(step.bigBurst);
+
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (p.isFree) continue;
+                    const dx = p.x - cx;
+                    const dy = p.y - cy;
+                    const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+                    const angle = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.85;
+                    const speed = isBigBurst
+                        ? (4.5 + Math.random() * 8.5)
+                        : (2.2 + Math.random() * 4.8 + Math.min(dist * 0.01, 2.5));
+
+                    p.vx = Math.cos(angle) * speed;
+                    p.vy = Math.sin(angle) * speed;
+                }
+            }
+
+            function updateCanvasSize(snapCurrent = false) {
+                width = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0, 360);
+                height = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, 640);
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                if (SEQUENCE[currentStepIndex]) {
+                    applyStepTargets(SEQUENCE[currentStepIndex], snapCurrent);
+                }
+            }
+
+            function restartFromBeginning() {
+                currentStepIndex = 0;
+                phaseState = "hold";
+                phaseStartTime = performance.now();
+                totalSequenceDuration = SEQUENCE.reduce((sum, s) => sum + s.hold + s.disperse, 0);
+                fireworks.length = 0;
+                applyStepTargets(SEQUENCE[0], false);
+            }
+
+            // =========================================================================
+            // 7. VÒNG LẶP ANIMATION CHÍNH (60FPS)
+            // =========================================================================
+            const progressBar = document.getElementById("progressBar");
+
+            function animate(now) {
+                requestAnimationFrame(animate);
+
+                ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
+                ctx.fillRect(0, 0, width, height);
+
+                for (let i = 0; i < ambientStars.length; i++) {
+                    ambientStars[i].update();
+                    ambientStars[i].draw(ctx);
+                }
+
+                const currentStep = SEQUENCE[currentStepIndex] || SEQUENCE[0];
+                const elapsedInPhase = now - phaseStartTime;
+
+                if (phaseState === "hold") {
+                    if (elapsedInPhase >= currentStep.hold) {
+                        phaseState = "disperse";
+                        phaseStartTime = now;
+                        triggerDisperse(currentStep);
+                    }
+                } else if (phaseState === "disperse") {
+                    if (elapsedInPhase >= currentStep.disperse) {
+                        currentStepIndex = (currentStepIndex + 1) % SEQUENCE.length;
+                        phaseState = "hold";
+                        phaseStartTime = now;
+                        applyStepTargets(SEQUENCE[currentStepIndex], false);
+                    }
+                }
+
+                if (progressBar && totalSequenceDuration > 0) {
+                    let completedTime = 0;
+                    for (let i = 0; i < currentStepIndex; i++) {
+                        completedTime += SEQUENCE[i].hold + SEQUENCE[i].disperse;
+                    }
+                    completedTime += (phaseState === "hold")
+                        ? Math.min(elapsedInPhase, currentStep.hold)
+                        : currentStep.hold + Math.min(elapsedInPhase, currentStep.disperse);
+                    const pct = Math.min(100, Math.max(0, (completedTime / totalSequenceDuration) * 100));
+                    progressBar.style.width = `${pct.toFixed(1)}%`;
+                }
+
+                let heartScale = 1;
+                if (currentStep.type === "heartFinale") {
+                    const beat = Math.sin(now * 0.0055);
+                    heartScale = 1 + Math.max(0, beat) * 0.085;
+
+                    if (now - lastFireworkTime > 780) {
+                        fireworks.push(new MinimalFirework());
+                        lastFireworkTime = now;
+                    }
+                }
+
+                for (let i = fireworks.length - 1; i >= 0; i--) {
+                    fireworks[i].update();
+                    fireworks[i].draw(ctx);
+                    if (fireworks[i].sparks.length === 0) {
+                        fireworks.splice(i, 1);
+                    }
+                }
+
+                ctx.save();
+                ctx.shadowColor = "rgba(255, 255, 255, 0.78)";
+                ctx.shadowBlur = 7;
+
+                const renderMode = (currentStep.type === "heartFinale" && phaseState === "hold")
+                    ? "heartFinale"
+                    : phaseState;
+
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update(now, renderMode, heartScale);
+                    particles[i].draw(ctx);
+                }
+                ctx.restore();
+            }
+
+            // =========================================================================
+            // 8. SỰ KIỆN TƯƠNG TÁC & ĐIỀU KHIỂN GIAO DIỆN
+            // =========================================================================
+            let hasAutoStartedMusic = false;
+
+            function handleFirstUserInteraction() {
+                if (!hasAutoStartedMusic) {
+                    hasAutoStartedMusic = true;
+                    TetMusicPlayer.start();
+                }
+            }
+
+            function updatePointer(clientX, clientY) {
+                pointer.x = clientX;
+                pointer.y = clientY;
+                pointer.active = true;
+                resetIdleTimer();
+            }
+
+            window.addEventListener("mousemove", (e) => updatePointer(e.clientX, e.clientY));
+            window.addEventListener("mouseleave", () => { pointer.active = false; });
+
+            window.addEventListener("mousedown", () => {
+                handleFirstUserInteraction();
+                resetIdleTimer();
+            });
+
+            window.addEventListener("touchstart", (e) => {
+                handleFirstUserInteraction();
+                if (e.touches && e.touches[0]) {
+                    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener("touchmove", (e) => {
+                if (e.touches && e.touches[0]) {
+                    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener("touchend", () => {
+                pointer.active = false;
+            });
+
+            let resizeTimeout;
+            window.addEventListener("resize", () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => updateCanvasSize(false), 120);
+            });
+
+            // Nút Bật / Tắt Nhạc Tết
+            document.getElementById("musicBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                hasAutoStartedMusic = true;
+                TetMusicPlayer.toggle();
+                resetIdleTimer();
+            });
+
+            // Nút mời bật Nhạc Tết nổi bật ở giữa màn hình
+            const promptUnmuteBtn = document.getElementById("promptUnmuteBtn");
+            if (promptUnmuteBtn) {
+                promptUnmuteBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    hasAutoStartedMusic = true;
+                    TetMusicPlayer.start();
+                    resetIdleTimer();
+                });
+            }
+
+            // Nút Đổi bài nhạc Tết (4 giai điệu Việt Nam)
+            document.getElementById("trackSwitchBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                hasAutoStartedMusic = true;
+                TetMusicPlayer.cycleTrack();
+                resetIdleTimer();
+            });
+
+            // Nút Tải file MP3 từ máy
+            const audioFileInput = document.getElementById("audioFileInput");
+            document.getElementById("uploadMp3Btn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                audioFileInput.click();
+                resetIdleTimer();
+            });
+
+            audioFileInput.addEventListener("change", (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (file) {
+                    hasAutoStartedMusic = true;
+                    TetMusicPlayer.setCustomAudioFile(file);
+                }
+            });
+
+            // Nút Phát lại
+            document.getElementById("replayBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                handleFirstUserInteraction();
+                restartFromBeginning();
+                resetIdleTimer();
+            });
+
+            // Hộp thoại Sửa lời chúc
+            const editModal = document.getElementById("editModal");
+            const phrasesInput = document.getElementById("phrasesInput");
+            const girlfriendNameInput = document.getElementById("girlfriendNameInput");
+
+            document.getElementById("editBtn").addEventListener("click", (e) => {
+                e.stopPropagation();
+                girlfriendNameInput.value = girlfriendName;
+                phrasesInput.value = customGreetings.map(g => g.text).join("\n");
+                editModal.classList.remove("hidden");
+                editModal.classList.add("flex");
+            });
+
+            function closeEditModal() {
+                editModal.classList.add("hidden");
+                editModal.classList.remove("flex");
+            }
+
+            document.getElementById("closeModalBtn").addEventListener("click", closeEditModal);
+            document.getElementById("cancelEditBtn").addEventListener("click", closeEditModal);
+
+            document.getElementById("resetDefaultBtn").addEventListener("click", () => {
+                girlfriendNameInput.value = "";
+                phrasesInput.value = DEFAULT_GREETINGS.map(g => g.text).join("\n");
+            });
+
+            document.getElementById("savePhrasesBtn").addEventListener("click", () => {
+                const lines = phrasesInput.value
+                    .split("\n")
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+
+                if (lines.length > 0) {
+                    girlfriendName = girlfriendNameInput.value.trim();
+                    customGreetings = lines.map(text => ({ text, hold: 2300 }));
+                    SEQUENCE = buildSequence(customGreetings, girlfriendName);
+                    closeEditModal();
+                    restartFromBeginning();
+                }
+            });
+
+            // Tự làm mờ thanh điều khiển sau 4 giây không chạm để quay video TikTok đẹp nhất
+            const controlsBar = document.getElementById("controlsBar");
+            const hintText = document.getElementById("hintText");
+            let idleTimer;
+
+            function resetIdleTimer() {
+                controlsBar.classList.remove("idle-fade");
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(() => {
+                    controlsBar.classList.add("idle-fade");
+                }, 4000);
+            }
+
+            setTimeout(() => {
+                if (hintText) hintText.style.opacity = "0";
+            }, 4500);
+
+            resetIdleTimer();
+
+            // =========================================================================
+            // 9. KHỞI CHẠY NGAY LẬP TỨC
+            // =========================================================================
+            updateCanvasSize(true);
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, width, height);
+            phaseStartTime = performance.now();
+            requestAnimationFrame(animate);
+        })();
+    </script>
+</body>
+</html>
