@@ -112,10 +112,10 @@
             // TÙY CHỈNH NHANH
             // =========================================================================
             // File nhạc nằm trong thư mục music, cạnh index.html. Đổi bài: đổi tên file ở đây cho khớp (phân biệt chữ hoa/thường)
-            const MUSIC_URL = "music/test1.mp3";
-            // Khi hết bài, phát lại từ giây này (bỏ qua đoạn đếm ngược ở đầu file). Để 0 nếu muốn lặp từ đầu
-            const MUSIC_LOOP_START = 7.2;
-            const MUSIC_VOLUME = 0.7;
+            const MUSIC_URL = "music/test 1.mp3";
+            // Khi hết bài, phát lại từ giây này (bỏ qua lời nói ở đầu file). Để 0 nếu muốn lặp từ đầu
+            const MUSIC_LOOP_START = 7.05;
+            const MUSIC_VOLUME = 1;
             // Thời gian mỗi câu: 1 = mặc định, 1.5 = chậm hơn 50%, 0.7 = nhanh hơn 30%
             const TEXT_DURATION = 1;
 
@@ -186,11 +186,14 @@
                 { text: "LUÔN KHỎE MẠNH", hold: 3500 },
                 { text: "ƯỚC GÌ ĐƯỢC NẤY", hold: 3500 },
                 { text: "TẾT NÀY VÀ MỌI TẾT SAU", hold: 3800 },
-                { text: "❤️", hold: 4100 }
+                { text: "MÌNH VẪN BÊN NHAU NHÉ", hold: 3800 },
+                { text: "ANH YÊU EM ❤️", hold: 4100 }
             ];
 
             function buildSequence(greetingsList) {
                 const seq = [
+                    { text: "5", hold: 1200, disperse: 400, type: "countdown" },
+                    { text: "4", hold: 1200, disperse: 400, type: "countdown" },
                     { text: "3", hold: 1200, disperse: 400, type: "countdown" },
                     { text: "2", hold: 1200, disperse: 400, type: "countdown" },
                     { text: "1", hold: 1200, disperse: 550, type: "countdown", bigBurst: true }
